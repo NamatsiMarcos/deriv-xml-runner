@@ -3,7 +3,7 @@ const input=document.getElementById('xmlFile');const fileRow=document.getElement
 const DERIV_CLIENT_ID='35inW2KGRSBrHgANp1Wce';
 const DERIV_REDIRECT_URI='https://deriv-xml-runner.vercel.app/';
 let derivSocket=null;
-const enc=btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+function enc(b){return btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 async function sha256(s){return await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))}
 function randomString(n=64){const a=new Uint8Array(n);crypto.getRandomValues(a);return enc(a)}
 function setAccountState(connected,label){document.getElementById('accountPill').textContent=label;document.getElementById('accountPill').className='pill '+(connected?'':'neutral');document.getElementById('connectionStatus').textContent=connected?'Connected':'Not connected';document.getElementById('accountDetails').classList.toggle('hidden',!connected);document.getElementById('connectDeriv').classList.toggle('hidden',connected);document.getElementById('disconnectDeriv').classList.toggle('hidden',!connected)}
