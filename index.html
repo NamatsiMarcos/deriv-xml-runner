@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#101827" />
+  <meta name="description" content="Import and inspect Deriv DBot XML strategies." />
+  <title>Deriv XML Runner</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-mark">DX</div>
+      <div><strong>Deriv XML Runner</strong><small>Strategy workspace</small></div>
+      <span class="status" id="connectionStatus">Not connected</span>
+    </header>
+
+    <section class="intro">
+      <p class="eyebrow">YOUR STRATEGY. YOUR CONTROL.</p>
+      <h1>Run your DBot strategies<br /><span>from one workspace.</span></h1>
+      <p class="muted">Import a standard Deriv Bot XML file to inspect its structure and check compatibility.</p>
+    </section>
+
+    <section class="panel">
+      <div class="section-head"><div><p class="eyebrow">STEP 01</p><h2>Import your XML</h2></div><span class="file-icon">XML</span></div>
+      <label class="dropzone" for="xmlFile">
+        <span class="upload-icon">↑</span>
+        <strong>Choose your DBot XML file</strong>
+        <span class="muted">.xml files · Select from your phone</span>
+        <input id="xmlFile" type="file" accept=".xml,text/xml,application/xml" />
+      </label>
+      <div class="file-row hidden" id="fileRow"><span class="file-icon">XML</span><div class="file-meta"><strong id="fileName">—</strong><small id="fileSize">—</small></div><button class="text-button" id="removeFile" type="button">Remove</button></div>
+      <div id="fileMessage" class="message" role="status">No file selected.</div>
+    </section>
+
+    <section class="panel hidden" id="analysisPanel">
+      <div class="section-head"><div><p class="eyebrow">STEP 02</p><h2>Strategy inspection</h2></div><span class="pill" id="xmlStatus">Checking</span></div>
+      <div class="stats">
+        <div><strong id="blockCount">0</strong><small>Blocks found</small></div>
+        <div><strong id="topBlocks">0</strong><small>Top-level blocks</small></div>
+        <div><strong id="variableCount">0</strong><small>Variables</small></div>
+      </div>
+      <div class="detail-list" id="details"></div>
+      <button class="secondary-button" id="downloadReport" type="button">Download inspection report</button>
+    </section>
+
+    <section class="panel connection-panel">
+      <div class="section-head"><div><p class="eyebrow">STEP 03</p><h2>Deriv account</h2></div><span class="pill neutral">Not connected</span></div>
+      <p class="muted">Account connection will be enabled after the hosted domain and its Deriv OAuth application are configured. Never paste your Deriv password or API token into this page.</p>
+      <button class="primary-button" type="button" disabled>Connect Deriv account</button>
+    </section>
+
+    <section class="notice">
+      <strong>Trading is not enabled yet</strong>
+      <p>This build currently imports and inspects XML only. It does not execute trades. Live execution requires the compatible DBot Blockly runtime, Deriv OAuth configuration, and end-to-end testing before real funds are used.</p>
+    </section>
+    <footer>Deriv XML Runner · Independent project · Not an official Deriv product</footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
