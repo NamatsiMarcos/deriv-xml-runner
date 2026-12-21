@@ -1,0 +1,49 @@
+const { execFileSync } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+
+const root = process.cwd();
+const work = path.join(os.tmpdir(), 'deriv-trading-bot-template');
+const clientId = process.env.CLIENT_ID || '35inW2KGRSBrHgANp1Wce';
+const appId = process.env.APP_ID || clientId;
+
+function run(command, args, options = {}) {
+  execFileSync(command, args, { stdio: 'inherit', ...options });
+}
+
+fs.rmSync(work, { recursive: true, force: true });
+run('git', ['clone', '--depth', '1', 'https://github.com/deriv-com/trading-bot-template.git', work]);
+
+const brandPath = path.join(work, 'brand.config.json');
+const brand = JSON.parse(fs.readFileSync(brandPath, 'utf8'));
+brand.brand_name = 'Deriv XML Runner';
+brand.brand_domain = 'deriv-xml-runner.vercel.app';
+brand.domain_name = 'Deriv XML Runner';
+brand.brand_hostname = {
+  staging: 'staging.deriv-xml-runner.vercel.app',
+  production: 'deriv-xml-runner.vercel.app'
+};
+brand.platform.name = 'Deriv XML Runner';
+brand.platform.hostname.production.com = 'deriv-xml-runner.vercel.app';
+fs.writeFileSync(brandPath, JSON.stringify(brand, null, 2));
+
+const oauthPath = path.join(work, 'src/services/oauth-token-exchange.service.ts');
+let oauth = fs.readFileSync(oauthPath, 'utf8');
+oauth = oauth.replace(
+  'const redirectUrl = `${protocol}//${host}`;',
+  'const redirectUrl = `${protocol}//${host}/`;'
+);
+fs.writeFileSync(oauthPath, oauth);
+
+const env = { ...process.env, CLIENT_ID: clientId, APP_ID: appId, APP_ENV: 'production' };
+run('npm', ['install', '--no-audit', '--no-fund'], { cwd: work, env });
+run('npm', ['run', 'build'], { cwd: work, env });
+
+const built = path.join(work, 'dist');
+if (!fs.existsSync(path.join(built, 'index.html'))) {
+  throw new Error('The official Deriv template build did not produce dist/index.html');
+}
+fs.rmSync(path.join(root, 'dist'), { recursive: true, force: true });
+fs.cpSync(built, path.join(root, 'dist'), { recursive: true });
+console.log('Official Deriv Blockly bot builder built successfully.');
