@@ -31,8 +31,8 @@ brand.platform.name = 'Deriv XML Runner';
 brand.platform.hostname.production.com = 'deriv-xml-runner.vercel.app';
 fs.writeFileSync(brandPath, JSON.stringify(brand, null, 2));
 
-// Reduce one avoidable API round trip after a successful sell. The existing
-// proposal_open_contract subscription already delivers the final sold state.
+// Reuse the existing contract subscription as the sold confirmation. This avoids
+// an extra proposal_open_contract request before the next ready proposal can be bought.
 function replaceExactly(relativePath, before, after) {
   const filePath = path.join(work, relativePath);
   const source = fs.readFileSync(filePath, 'utf8');
