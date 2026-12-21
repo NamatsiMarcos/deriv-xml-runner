@@ -1,0 +1,8 @@
+{
+  "name": "deriv-xml-runner",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node build-template.cjs"
+  }
+}
