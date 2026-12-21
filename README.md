@@ -1,30 +1,18 @@
 # Deriv XML Runner
 
-A mobile-first web workspace for importing and inspecting Deriv DBot XML files.
+A branded deployment of Deriv's official Trading Bot Template.
 
-## Current implementation
-
-- Mobile-responsive interface.
-- XML file import from phone or desktop.
-- XML parser validation and basic Blockly workspace inspection.
-- Block, top-level block, and variable counts.
-- Downloadable JSON inspection report.
-- Static deployment configuration for Vercel.
-
-## Important status
-
-**This is not yet a live trading bot.** The current version does not connect to Deriv, authenticate accounts, interpret Blockly strategies, or place trades. Do not use it for live trading or enter account credentials.
+- Import and edit DBot XML/Blockly strategies.
+- Authenticate with Deriv OAuth 2.0 PKCE.
+- Use Deriv's authenticated WebSocket trading runtime.
+- Responsive bot builder for mobile and desktop.
 
 ## Deployment
 
-1. Import this GitHub repository into Vercel.
-2. Use the repository root as the project root and deploy the static site.
-3. The site can then be opened on mobile browsers.
+Vercel runs `npm run build`. The build script downloads the official public Deriv trading-bot-template, applies this site's branding and registered OAuth client identifier, then builds the full application into `dist/`.
 
-## Work required before live trading
+The Deriv OAuth application is registered for `https://deriv-xml-runner.vercel.app/`.
 
-The next development phase must integrate the compatible Deriv DBot Blockly runtime and its block definitions, then connect the runtime to Deriv's authenticated WebSocket API. The Deriv OAuth client must be registered for the final deployed domain. The full supported block set must be tested against real exported XML examples before enabling trade execution.
+## Safety
 
-## Disclaimer
-
-Independent project; not affiliated with or endorsed by Deriv. Trading involves risk.
+Always import and test a strategy on a Deriv demo account before considering real funds. Trading involves risk. Never share your Deriv password or API token.
