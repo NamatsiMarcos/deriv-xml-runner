@@ -64,3 +64,20 @@ This XML's next stake and prediction are based on shared state updated by the pr
 - Isolated work branch created.
 - Runtime feasibility review completed; unsafe overlap rejected because it would alter the XML's state-dependent stake/prediction sequence.
 - No overlapping-contract runtime code has been merged or deployed.
+
+## User decision: experimental overlap mode approved (2026-12-22)
+
+The user selected option B: proceed with overlapping contracts and accept that the original XML's stake/loss-management sequence may change. This authorizes a separate experimental mode only; it does not authorize changing `main`, deploying to production, or using a real-money account.
+
+### Required architecture for the experiment
+
+1. Replace the single active-contract fields with a registry keyed by Deriv `contract_id`, retaining each contract's buy response, open-contract updates, sell state, completion promise, and timestamps.
+2. Route every `proposal_open_contract` update to its matching registry entry; never let one contract overwrite another contract's details.
+3. Add an explicit overlap scheduler with a configurable maximum number of active contracts and a defined entry trigger. Do not implement overlap by deleting the existing scope guard or by treating an open update as a final result.
+4. Define and document the experimental money-management rule: new entries use the most recently committed strategy state at entry time; settlement updates are applied in deterministic order. This differs from the original sequential XML semantics and must be visible in the test UI.
+5. Update sell, stop, reconnect, error recovery, totals, UI detail methods, and cleanup to operate on all active contract IDs.
+6. Add deterministic tests for out-of-order settlement, simultaneous open contracts, duplicate updates, rejected purchases, manual stop with several contracts active, and reconnection.
+
+### Current status
+
+Approval received; implementation not yet complete. The pinned runtime is still single-contract/single-interpreter. No overlap runtime patch has been committed, built, or deployed. Keep production and backup unchanged until the isolated implementation passes build and demo-account tests.
