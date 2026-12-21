@@ -64,6 +64,15 @@ replaceExactly(
 
 replaceExactly(
   'src/external/bot-skeleton/services/tradeEngine/trade/Sell.js',
+  `                    contractStatus('purchase.sold');
+                    this.waitForAfter();
+                    resolve();`,
+  `                    contractStatus('purchase.sold');
+                    resolve();`
+);
+
+replaceExactly(
+  'src/external/bot-skeleton/services/tradeEngine/trade/Sell.js',
   `                const contract_id = this.contractId;
 
                 const sellContractAndGetContractInfo = () => {
