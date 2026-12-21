@@ -13,7 +13,10 @@ function run(command, args, options = {}) {
 }
 
 fs.rmSync(work, { recursive: true, force: true });
-run('git', ['clone', '--depth', '1', 'https://github.com/deriv-com/trading-bot-template.git', work]);
+const templateCommit = '850b1084de13240b5421802ffae4beef27440262';
+run('git', ['clone', '--no-checkout', 'https://github.com/deriv-com/trading-bot-template.git', work]);
+run('git', ['fetch', '--depth', '1', 'origin', templateCommit], { cwd: work });
+run('git', ['checkout', '--detach', templateCommit], { cwd: work });
 
 const brandPath = path.join(work, 'brand.config.json');
 const brand = JSON.parse(fs.readFileSync(brandPath, 'utf8'));
