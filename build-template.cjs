@@ -57,13 +57,6 @@ replaceExactly(
 
 replaceExactly(
   'src/external/bot-skeleton/services/tradeEngine/trade/Sell.js',
-  `                    this.waitForAfter();
-                    resolve();`,
-  `                    resolve();`
-);
-
-replaceExactly(
-  'src/external/bot-skeleton/services/tradeEngine/trade/Sell.js',
   `                    contractStatus('purchase.sold');
                     this.waitForAfter();
                     resolve();`,
