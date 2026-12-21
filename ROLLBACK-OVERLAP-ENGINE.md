@@ -46,8 +46,21 @@ To restore the exact pre-overlap baseline, reset `main` to:
 
 The backup branch `backup-before-overlap-engine-2026-12-22` preserves this same commit. If a change is merged later, revert the overlap-engine commits or move the deployment branch back to the baseline SHA above. Do not delete the backup branch until the new engine has passed testing.
 
+
+
+## Runtime feasibility review (2026-12-22)
+
+The pinned runtime was inspected directly. The XML strategy is executed by one JavaScript interpreter loop. Its generated strategy awaits `watch('during')` before it reaches the next purchase decision. The trade engine also holds one active `contractId`, one `data.contract`, one `afterPromise`, and one shared Redux scope.
+
+This XML's next stake and prediction are based on shared state updated by the preceding contract's result. Therefore, allowing the interpreter to run ahead and submit another purchase before the prior result would change the strategy's decision inputs. Simply removing the purchase guard or resolving `watch('during')` early would risk applying the wrong result/stake and is not an acceptable implementation.
+
+**Decision:** do not enable overlapping purchases for this XML while claiming its original money-management logic is unchanged. A true multi-contract mode requires a redesigned per-contract interpreter/state model and deterministic result ordering, not a small latency patch. The existing baseline speed patches remain the only runtime changes. No unsafe concurrency patch has been added.
+
+**Test gate:** the overlap branch is not ready for demo-account testing. Keep `main` and the backup branch unchanged. A valid candidate must first pass build checks and a deterministic test proving that contract results update the shared money-management state in the correct order.
+
 ## Change status
 
 - Backup branch created.
 - Isolated work branch created.
-- No overlapping-contract runtime code has been merged or deployed yet.
+- Runtime feasibility review completed; unsafe overlap rejected because it would alter the XML's state-dependent stake/prediction sequence.
+- No overlapping-contract runtime code has been merged or deployed.
