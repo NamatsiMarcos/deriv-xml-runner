@@ -46,9 +46,11 @@
     </section>
 
     <section class="panel connection-panel">
-      <div class="section-head"><div><p class="eyebrow">STEP 03</p><h2>Deriv account</h2></div><span class="pill neutral">Not connected</span></div>
-      <p class="muted">Account connection will be enabled after the hosted domain and its Deriv OAuth application are configured. Never paste your Deriv password or API token into this page.</p>
-      <button class="primary-button" type="button" disabled>Connect Deriv account</button>
+      <div class="section-head"><div><p class="eyebrow">STEP 03</p><h2>Deriv account</h2></div><span class="pill neutral" id="accountPill">Not connected</span></div>
+      <p class="muted" id="accountMessage">Connect through Deriv OAuth. Your password stays on Deriv; this site never asks you to paste it.</p>
+      <div class="account-details hidden" id="accountDetails"><strong id="accountId">—</strong><span id="accountBalance">Balance loading…</span></div>
+      <button class="primary-button" id="connectDeriv" type="button">Connect Deriv account</button>
+      <button class="secondary-button hidden" id="disconnectDeriv" type="button">Disconnect</button>
     </section>
 
     <section class="notice">
