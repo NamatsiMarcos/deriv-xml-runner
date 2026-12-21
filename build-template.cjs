@@ -28,14 +28,6 @@ brand.platform.name = 'Deriv XML Runner';
 brand.platform.hostname.production.com = 'deriv-xml-runner.vercel.app';
 fs.writeFileSync(brandPath, JSON.stringify(brand, null, 2));
 
-const oauthPath = path.join(work, 'src/services/oauth-token-exchange.service.ts');
-let oauth = fs.readFileSync(oauthPath, 'utf8');
-oauth = oauth.replace(
-  'const redirectUrl = `${protocol}//${host}`;',
-  'const redirectUrl = `${protocol}//${host}/`;'
-);
-fs.writeFileSync(oauthPath, oauth);
-
 const env = { ...process.env, CLIENT_ID: clientId, APP_ID: appId, APP_ENV: 'production' };
 run('npm', ['install', '--no-audit', '--no-fund'], { cwd: work, env });
 run('npm', ['run', 'build'], { cwd: work, env });
