@@ -31,6 +31,56 @@ brand.platform.name = 'Deriv XML Runner';
 brand.platform.hostname.production.com = 'deriv-xml-runner.vercel.app';
 fs.writeFileSync(brandPath, JSON.stringify(brand, null, 2));
 
+// Reduce one avoidable API round trip after a successful sell. The existing
+// proposal_open_contract subscription already delivers the final sold state.
+function replaceExactly(relativePath, before, after) {
+  const filePath = path.join(work, relativePath);
+  const source = fs.readFileSync(filePath, 'utf8');
+  const occurrences = source.split(before).length - 1;
+  if (occurrences !== 1) {
+    throw new Error(`Expected one performance patch target in ${relativePath}; found ${occurrences}`);
+  }
+  fs.writeFileSync(filePath, source.replace(before, after));
+}
+
+replaceExactly(
+  'src/external/bot-skeleton/services/tradeEngine/trade/OpenContract.js',
+  `                        if (this.afterPromise) {
+                            this.afterPromise();
+                        }`,
+  `                        if (this.afterPromise) {
+                            const resolveAfter = this.afterPromise;
+                            this.afterPromise = null;
+                            resolveAfter();
+                        }`
+);
+
+replaceExactly(
+  'src/external/bot-skeleton/services/tradeEngine/trade/Sell.js',
+  `                    this.waitForAfter();
+                    resolve();`,
+  `                    resolve();`
+);
+
+replaceExactly(
+  'src/external/bot-skeleton/services/tradeEngine/trade/Sell.js',
+  `                const contract_id = this.contractId;
+
+                const sellContractAndGetContractInfo = () => {
+                    return doUntilDone(() => api_base.api.send({ sell: contract_id, price: 0 }))
+                        .then(sell_response => {
+                            doUntilDone(() => api_base.api.send({ proposal_open_contract: 1, contract_id })).then(
+                                () => sell_response
+                            );
+                        })`,
+  `                const contract_id = this.contractId;
+                const contract_update = this.waitForAfter();
+
+                const sellContractAndGetContractInfo = () => {
+                    return doUntilDone(() => api_base.api.send({ sell: contract_id, price: 0 }))
+                        .then(sell_response => contract_update.then(() => sell_response))`
+);
+
 const env = { ...process.env, CLIENT_ID: clientId, APP_ID: appId, APP_ENV: 'production' };
 run('npm', ['install', '--no-audit', '--no-fund'], { cwd: work, env });
 run('npm', ['run', 'build'], { cwd: work, env });
