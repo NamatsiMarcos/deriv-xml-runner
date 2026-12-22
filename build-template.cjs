@@ -67,34 +67,6 @@ replaceExactly(
 );
 
 replaceExactly(
-  'src/external/bot-skeleton/services/tradeEngine/trade/Sell.js',
-  `                    contractStatus('purchase.sold');
-                    this.waitForAfter();
-                    resolve();`,
-  `                    contractStatus('purchase.sold');
-                    resolve();`
-);
-
-replaceExactly(
-  'src/external/bot-skeleton/services/tradeEngine/trade/Sell.js',
-  `                const contract_id = this.contractId;
-
-                const sellContractAndGetContractInfo = () => {
-                    return doUntilDone(() => api_base.api.send({ sell: contract_id, price: 0 }))
-                        .then(sell_response => {
-                            doUntilDone(() => api_base.api.send({ proposal_open_contract: 1, contract_id })).then(
-                                () => sell_response
-                            );
-                        })`,
-  `                const contract_id = this.contractId;
-                const contract_update = this.waitForAfter();
-
-                const sellContractAndGetContractInfo = () => {
-                    return doUntilDone(() => api_base.api.send({ sell: contract_id, price: 0 }))
-                        .then(sell_response => contract_update.then(() => sell_response))`
-);
-
-replaceExactly(
   'src/stores/run-panel-store.ts',
   "        const disposeStopBotListener = reaction(\n            () => !this.is_running,\n            () => {\n                if (!this.is_running) this.setContractStage(contract_stages.NOT_RUNNING);\n            }\n        );",
   "        const disposeStopBotListener = reaction(\n            () => !this.is_running,\n            () => {\n                if (\n                    !this.is_running &&\n                    this.contract_stage !== contract_stages.CONTRACT_CLOSED\n                ) {\n                    this.setContractStage(contract_stages.NOT_RUNNING);\n                }\n            }\n        );"
