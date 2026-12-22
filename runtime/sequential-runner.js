@@ -62,7 +62,7 @@ export class SequentialRunner {
     }
   }
 
-  handleContract(contract) {
+  async handleContract(contract) {
     if (!this.activeContract || Number(contract.contract_id) !== Number(this.activeContract.contractId)) return;
     this.onTrade({ type: 'update', contract });
     if (!contract.is_sold) return;
@@ -70,7 +70,12 @@ export class SequentialRunner {
     this.activeContract = null;
     this.contractSubscription?.unsubscribe?.();
     this.contractSubscription = null;
-    this.strategy.onResult?.({ contract, signal: completed.signal, buy: completed.buy });
+    try {
+      await this.strategy.onResult?.({ contract, signal: completed.signal, buy: completed.buy });
+    } catch (error) {
+      this.onError(error);
+      this.running = false;
+    }
     this.busy = false;
     this.onTrade({ type: 'settled', contract, signal: completed.signal });
     this.onState({ running: this.running, busy: false, message: `Contract ${contract.contract_id} settled` });
