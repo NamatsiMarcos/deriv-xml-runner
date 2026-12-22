@@ -129,8 +129,9 @@ function patchPreviewEnvironment(directory) {
       // The selector is minified and can vary between template builds, so patch
       // the OAuth service method directly and fail the build if it is not found.
       const previewCondition = '["deriv-xml-runner-5jlqvdsl1-marcos-5510.vercel.app","deriv-xml-runner-git-lightweight-sequential-runner-marcos-5510.vercel.app"].includes(window.location.hostname)';
-      const oauthMethod = /static getOAuth2BaseURL\\(\\)\\{let e=\\(0,([a-zA-Z_$][\\w$]*)\\.KVY\\(\\)\\)\\?"production":"staging";/g;
+      const oauthMethod = /static getOAuth2BaseURL\(\)\{let e=\(0,([a-zA-Z_$][\w$]*)\.KVY\(\)\)\?"production":"staging";/g;
       const oauthMatches = [...source.matchAll(oauthMethod)];
+      if (oauthMatches.length > 0) console.log(`Patched ${oauthMatches.length} OAuth selector(s) in ${filePath}`);
       if (oauthMatches.length > 0) {
         source = source.replace(
           oauthMethod,
