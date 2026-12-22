@@ -131,12 +131,13 @@ function patchPreviewEnvironment(directory) {
       // OAuth and account services may import KVY under different minified aliases
       // (for example r.KVY rather than s.KVY). Patch every production/staging
       // selector that uses this shared hostname detector.
-      const oauthTarget = /let e=\(0,[a-zA-Z_$][\\w$]*\\.KVY\\(\\)\\)\?"production":"staging"/g;
-      const oauthMatches = source.match(oauthTarget) || [];
+      const oauthTarget = /let e=\\(0,([a-zA-Z_$][\\w$]*)\\.KVY\\(\\)\\)\\?"production":"staging"/g;
+      const oauthMatches = [...source.matchAll(oauthTarget)];
       if (oauthMatches.length > 0) {
         source = source.replace(
           oauthTarget,
-          'let e=(0,s.KVY())||["deriv-xml-runner-5jlqvdsl1-marcos-5510.vercel.app","deriv-xml-runner-git-lightweight-sequential-runner-marcos-5510.vercel.app"].includes(window.location.hostname)?"production":"staging"'
+          (match, alias) =>
+            `let e=(0,${alias}.KVY())||["deriv-xml-runner-5jlqvdsl1-marcos-5510.vercel.app","deriv-xml-runner-git-lightweight-sequential-runner-marcos-5510.vercel.app"].includes(window.location.hostname)?"production":"staging"`
         );
         fs.writeFileSync(filePath, source);
       }
