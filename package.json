@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "node build-template.cjs"
-  }
+    "build": "node build-template.cjs",
+    "test": "node --test runtime/*.test.mjs"
+  },
+  "type": "module"
 }
