@@ -137,7 +137,9 @@ replaceExactly(
                         });
 
                         if (this.afterPromise) {
-                            this.afterPromise();
+                            const resolveAfter = this.afterPromise;
+                            this.afterPromise = null;
+                            resolveAfter();
                         }
 
                         this.store.dispatch(sell());
