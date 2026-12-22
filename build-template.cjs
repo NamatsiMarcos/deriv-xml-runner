@@ -124,6 +124,18 @@ function patchPreviewEnvironment(directory) {
         );
         fs.writeFileSync(filePath, source);
       }
+
+      // The OAuth token-exchange service uses a separate hostname detector.
+      // Apply the same production override there, or login still redirects to
+      // staging-auth.deriv.com even though the main app uses production APIs.
+      const oauthTarget = 'let e=(0,s.KVY())?"production":"staging"';
+      if (source.includes(oauthTarget)) {
+        source = source.replace(
+          oauthTarget,
+          'let e=(0,s.KVY())||["deriv-xml-runner-5jlqvdsl1-marcos-5510.vercel.app","deriv-xml-runner-git-lightweight-sequential-runner-marcos-5510.vercel.app"].includes(window.location.hostname)?"production":"staging"'
+        );
+        fs.writeFileSync(filePath, source);
+      }
     }
   }
 }
