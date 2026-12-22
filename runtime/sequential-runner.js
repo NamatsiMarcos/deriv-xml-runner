@@ -52,20 +52,27 @@ export class SequentialRunner {
       this.activeContract = { contractId, signal, buy: buy.buy, startedAt: Date.now() };
       this.onTrade({ type: 'purchase', contractId, signal, buy: buy.buy, sequence: ++this.sequence });
       this.onState({ running: true, busy: true, message: `Contract ${contractId} open` });
-      const stream = await this.client.subscribe({ proposal_open_contract: 1, contract_id: contractId }, contract => this.handleContract(contract));
-      this.contractSubscription = stream;
-      if (stream.initial?.proposal_open_contract) this.handleContract(stream.initial.proposal_open_contract);
+      try {
+        const stream = await this.client.subscribe({ proposal_open_contract: 1, contract_id: contractId }, contract => this.handleContract(contract));
+        this.contractSubscription = stream;
+        if (stream.initial?.proposal_open_contract) await this.handleContract(stream.initial.proposal_open_contract);
+      } catch (error) {
+        // A purchase already exists. Keep the runner locked rather than risk a duplicate entry.
+        this.running = false;
+        this.onError(error);
+        this.onState({ running: false, busy: true, message: 'Monitoring failed; an open contract may still exist' });
+      }
     } catch (error) {
-      this.busy = false;
+      if (!this.activeContract) this.busy = false;
       this.onError(error);
-      this.onState({ running: this.running, busy: false, message: 'Trade request failed' });
+      this.onState({ running: this.running, busy: Boolean(this.activeContract), message: 'Trade request failed' });
     }
   }
 
   async handleContract(contract) {
     if (!this.activeContract || Number(contract.contract_id) !== Number(this.activeContract.contractId)) return;
     this.onTrade({ type: 'update', contract });
-    if (!contract.is_sold) return;
+    if (!(contract.is_sold === true || Number(contract.is_sold) === 1)) return;
     const completed = this.activeContract;
     this.activeContract = null;
     this.contractSubscription?.unsubscribe?.();
