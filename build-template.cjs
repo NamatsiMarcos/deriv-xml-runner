@@ -129,11 +129,16 @@ function patchPreviewEnvironment(directory) {
           source = source.replace(apiTarget, apiTarget + ' || window.location.hostname === ' + JSON.stringify(previewHost));
           apiPatched++;
         }
-        const oauthPattern = /let\s+(\w+)=(\(0,[\w$]+\.KVY\(\)\))\?"production":"staging"/g;
-        source = source.replace(oauthPattern, (whole, variable, expression) => {
+        // Match the exact selector confirmed in the previously working build.
+        // The compiled OAuth bundle uses its own detector, separate from API detection.
+        const oauthTarget = 'let e=(0,s.KVY())?"production":"staging"';
+        if (source.includes(oauthTarget)) {
+          source = source.replace(
+            oauthTarget,
+            'let e=(0,s.KVY())||window.location.hostname===' + JSON.stringify(previewHost) + '?"production":"staging"'
+          );
           oauthPatched++;
-          return 'let ' + variable + '=' + expression + '||window.location.hostname===' + JSON.stringify(previewHost) + '?"production":"staging"';
-        });
+        }
         fs.writeFileSync(filePath, source);
       }
     }
