@@ -83,6 +83,131 @@ replaceExactly(
                         .then(sell_response => contract_update.then(() => sell_response))`
 );
 
+
+replaceExactly(
+  'src/external/bot-skeleton/services/tradeEngine/trade/index.js',
+  `        this.data = {
+            contract: {},
+            proposals: [],
+        };`,
+  `        this.data = {
+            contract: {},
+            proposals: [],
+        };
+        // Keep every purchased contract independently so older positions can
+        // continue receiving updates while the XML interpreter opens the next one.
+        this.contracts = new Map();`
+);
+
+replaceExactly(
+  'src/external/bot-skeleton/services/tradeEngine/trade/Purchase.js',
+  `                this.contractId = buy.contract_id;
+                this.store.dispatch(purchaseSuccessful());`,
+  `                this.contractId = buy.contract_id;
+                this.contracts.set(buy.contract_id, {
+                    contractId: buy.contract_id,
+                    contract: {},
+                    settled: false,
+                    opened: false,
+                    purchasedAt: Date.now(),
+                });
+                this.store.dispatch(purchaseSuccessful());`
+);
+
+replaceExactly(
+  'src/external/bot-skeleton/services/tradeEngine/trade/OpenContract.js',
+  `                    if (!contract || !this.expectedContractId(contract?.contract_id)) {
+                        return;
+                    }
+
+                    this.setContractFlags(contract);
+
+                    this.data.contract = contract;
+
+                    broadcastContract({ accountID: api_base.account_info.loginid, ...contract });
+
+                    if (this.isSold) {
+                        this.contractId = '';
+                        clearTimeout(this.transaction_recovery_timeout);
+                        this.updateTotals(contract);
+                        contractStatus({
+                            id: 'contract.sold',
+                            data: contract.transaction_ids.sell,
+                            contract,
+                        });
+
+                        if (this.afterPromise) {
+                            this.afterPromise();
+                        }
+
+                        this.store.dispatch(sell());
+                    } else {
+                        this.store.dispatch(openContractReceived());
+                    }`,
+  `                    if (!contract || !this.expectedContractId(contract?.contract_id)) {
+                        return;
+                    }
+
+                    const record = this.contracts.get(contract.contract_id);
+                    if (!record) return;
+                    record.contract = contract;
+                    record.opened = true;
+
+                    // Only the newest contract drives the XML interpreter's
+                    // readDetails/isSellAvailable state. Older contracts are still
+                    // tracked and settled independently in the background.
+                    const isCurrent = contract.contract_id === this.contractId;
+                    if (isCurrent) {
+                        this.setContractFlags(contract);
+                        this.data.contract = contract;
+                    }
+
+                    broadcastContract({ accountID: api_base.account_info.loginid, ...contract });
+
+                    if (contract.is_sold && !record.settled) {
+                        record.settled = true;
+                        this.updateTotals(contract);
+                        contractStatus({
+                            id: 'contract.sold',
+                            data: contract.transaction_ids?.sell,
+                            contract,
+                        });
+
+                        if (isCurrent) {
+                            if (this.afterPromise) {
+                                const resolveAfter = this.afterPromise;
+                                this.afterPromise = null;
+                                resolveAfter();
+                            }
+                            // Keep the newest still-open position available to the
+                            // interpreter after the latest position has settled.
+                            const remaining = [...this.contracts.values()]
+                                .filter(item => !item.settled && item.contract?.is_sold !== true)
+                                .sort((a, b) => b.purchasedAt - a.purchasedAt);
+                            if (remaining.length) {
+                                this.contractId = remaining[0].contractId;
+                                this.data.contract = remaining[0].contract;
+                                this.setContractFlags(remaining[0].contract);
+                            } else {
+                                this.contractId = '';
+                            }
+                            this.store.dispatch(sell());
+                        }
+                    } else if (isCurrent) {
+                        this.store.dispatch(openContractReceived());
+                    }`
+);
+
+replaceExactly(
+  'src/external/bot-skeleton/services/tradeEngine/trade/OpenContract.js',
+  `        expectedContractId(contractId) {
+            return this.contractId && contractId === this.contractId;
+        }`,
+  `        expectedContractId(contractId) {
+            return this.contracts ? this.contracts.has(contractId) : this.contractId === contractId;
+        }`
+);
+
 const env = { ...process.env, CLIENT_ID: clientId, APP_ID: appId, APP_ENV: 'production' };
 run('npm', ['install', '--no-audit', '--no-fund'], { cwd: work, env });
 run('npm', ['run', 'build'], { cwd: work, env });
