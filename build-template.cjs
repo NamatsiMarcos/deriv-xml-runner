@@ -129,7 +129,7 @@ function patchPreviewEnvironment(directory) {
           source = source.replace(apiTarget, apiTarget + ' || window.location.hostname === ' + JSON.stringify(previewHost));
           apiPatched++;
         }
-        const oauthPattern = /let\\s+(\\w+)=(\\(0,[\\w$]+\\.KVY\\(\\)\\))\\?"production":"staging"/g;
+        const oauthPattern = /let\s+(\w+)=(\(0,[\w$]+\.KVY\(\)\))\?"production":"staging"/g;
         source = source.replace(oauthPattern, (whole, variable, expression) => {
           oauthPatched++;
           return 'let ' + variable + '=' + expression + '||window.location.hostname===' + JSON.stringify(previewHost) + '?"production":"staging"';
