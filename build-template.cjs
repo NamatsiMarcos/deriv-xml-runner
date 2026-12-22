@@ -120,7 +120,7 @@ function patchPreviewEnvironment(directory) {
         source = source.replace(
           target,
           "return Object.values(a).includes(e) || " +
-            "[...previewHosts].includes(e)"
+            "[\"deriv-xml-runner-5jlqvdsl1-marcos-5510.vercel.app\",\"deriv-xml-runner-git-lightweight-sequential-runner-marcos-5510.vercel.app\"]" + ".includes(e)"
         );
         fs.writeFileSync(filePath, source);
       }
