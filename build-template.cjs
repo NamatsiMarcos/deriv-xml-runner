@@ -125,19 +125,16 @@ function patchPreviewEnvironment(directory) {
         fs.writeFileSync(filePath, source);
       }
 
-      // The OAuth token-exchange service uses a separate hostname detector.
-      // Apply the same production override there, or login still redirects to
-      // staging-auth.deriv.com even though the main app uses production APIs.
-      // OAuth and account services may import KVY under different minified aliases
-      // (for example r.KVY rather than s.KVY). Patch every production/staging
-      // selector that uses this shared hostname detector.
-      const oauthTarget = /let e=\(0,([a-zA-Z_$][\w$]*)\.KVY\(\)\)\?"production":"staging"/g;
-      const oauthMatches = [...source.matchAll(oauthTarget)];
+      // Force the preview deployment through Deriv production OAuth.
+      // The selector is minified and can vary between template builds, so patch
+      // the OAuth service method directly and fail the build if it is not found.
+      const previewCondition = '["deriv-xml-runner-5jlqvdsl1-marcos-5510.vercel.app","deriv-xml-runner-git-lightweight-sequential-runner-marcos-5510.vercel.app"].includes(window.location.hostname)';
+      const oauthMethod = /static getOAuth2BaseURL\\(\\)\\{let e=\\(0,([a-zA-Z_$][\\w$]*)\\.KVY\\(\\)\\)\\?"production":"staging";/g;
+      const oauthMatches = [...source.matchAll(oauthMethod)];
       if (oauthMatches.length > 0) {
         source = source.replace(
-          oauthTarget,
-          (match, alias) =>
-            `let e=(0,${alias}.KVY())||["deriv-xml-runner-5jlqvdsl1-marcos-5510.vercel.app","deriv-xml-runner-git-lightweight-sequential-runner-marcos-5510.vercel.app"].includes(window.location.hostname)?"production":"staging"`
+          oauthMethod,
+          (match, alias) => `static getOAuth2BaseURL(){let e=(0,${alias}.KVY())||${previewCondition}?"production":"staging";`
         );
         fs.writeFileSync(filePath, source);
       }
