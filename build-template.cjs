@@ -45,10 +45,25 @@ function replaceExactly(relativePath, before, after) {
 
 replaceExactly(
   'src/external/bot-skeleton/services/tradeEngine/trade/OpenContract.js',
-  `                        if (this.afterPromise) {
+  `                        contractStatus({
+                            id: 'contract.sold',
+                            data: contract.transaction_ids.sell,
+                            contract,
+                        });
+
+                        if (this.afterPromise) {
                             this.afterPromise();
                         }`,
-  `                        if (this.afterPromise) {
+  `                        contractStatus({
+                            id: 'contract.sold',
+                            data: contract.transaction_ids.sell,
+                            contract,
+                        });
+                        // Publish the result-bar status from the confirmed sold update,
+                        // without waiting for the sell request's follow-up promise chain.
+                        contractStatus('purchase.sold');
+
+                        if (this.afterPromise) {
                             const resolveAfter = this.afterPromise;
                             this.afterPromise = null;
                             resolveAfter();
@@ -60,8 +75,7 @@ replaceExactly(
   `                    contractStatus('purchase.sold');
                     this.waitForAfter();
                     resolve();`,
-  `                    contractStatus('purchase.sold');
-                    resolve();`
+  `                    resolve();`
 );
 
 replaceExactly(
