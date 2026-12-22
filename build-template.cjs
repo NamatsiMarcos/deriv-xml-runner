@@ -44,6 +44,17 @@ function replaceExactly(relativePath, before, after) {
 }
 
 replaceExactly(
+  'src/components/shared/utils/contract/contract.tsx',
+  `        contract_info.is_expired ||
+        contract_info.is_settleable
+`,
+  `        contract_info.is_expired ||
+        contract_info.is_settleable ||
+        contract_info.is_sold
+`
+);
+
+replaceExactly(
   'src/external/bot-skeleton/services/tradeEngine/trade/OpenContract.js',
   `                        if (this.afterPromise) {
                             this.afterPromise();
@@ -61,15 +72,6 @@ replaceExactly(
                     this.waitForAfter();
                     resolve();`,
   `                    contractStatus('purchase.sold');
-                    resolve();`
-);
-
-replaceExactly(
-  'src/external/bot-skeleton/services/tradeEngine/trade/Sell.js',
-  `                    contractStatus('purchase.sold');
-                    resolve();`,
-  `                    contractStatus('purchase.sold');
-                    contractStatus({ id: 'contract.sold' });
                     resolve();`
 );
 
