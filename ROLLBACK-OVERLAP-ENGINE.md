@@ -81,3 +81,11 @@ The user selected option B: proceed with overlapping contracts and accept that t
 ### Current status
 
 Approval received; implementation not yet complete. The pinned runtime is still single-contract/single-interpreter. No overlap runtime patch has been committed, built, or deployed. Keep production and backup unchanged until the isolated implementation passes build and demo-account tests.
+
+
+## Implementation work (2026-12-22)
+
+- Added `experimental/overlap-contract-registry.js`: contract-ID keyed lifecycle registry, independent update routing, duplicate-update filtering, completion promises, and a maximum-active-contract gate.
+- Added `experimental/overlap-contract-registry.test.mjs`: deterministic tests for out-of-order settlement, duplicate/unknown updates, concurrency limits, stop behaviour, and invalid/duplicate IDs.
+- Added an isolated-branch test command and CI step.
+- **Not integrated into the DBot runtime yet.** The official interpreter still uses a single strategy loop and the new registry is currently a tested building block, not an executable overlap mode. No deployment was made.
