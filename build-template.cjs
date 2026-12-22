@@ -112,6 +112,36 @@ const env = { ...process.env, CLIENT_ID: clientId, APP_ID: appId, APP_ENV: 'prod
 run('npm', ['install', '--no-audit', '--no-fund'], { cwd: work, env });
 run('npm', ['run', 'build'], { cwd: work, env });
 
+// Preview OAuth must use Deriv production auth for this exact Vercel preview host.
+// The template has a separate OAuth hostname selector from the main API selector.
+function patchPreviewOAuth(directory) {
+  const previewHost = 'deriv-xml-runner-lvqbpltlw-marcos-5510.vercel.app';
+  let patched = 0;
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const filePath = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(filePath);
+      else if (entry.isFile() && entry.name.endsWith('.js')) {
+        let source = fs.readFileSync(filePath, 'utf8');
+        const selector = /static getOAuth2BaseURL\\(\\)\\{let ([a-zA-Z_$][\\w$]*)=\\(0,([a-zA-Z_$][\\w$]*)\\.KVY\\(\\)\\)\\?"production":"staging";/g;
+        const matches = [...source.matchAll(selector)];
+        if (matches.length) {
+          source = source.replace(selector, (match, envVar, alias) =>
+            `static getOAuth2BaseURL(){let ${envVar}=(0,${alias}.KVY())||window.location.hostname==="${previewHost}"?"production":"staging";`
+          );
+          fs.writeFileSync(filePath, source);
+          patched += matches.length;
+        }
+      }
+    }
+  };
+  walk(directory);
+  if (patched === 0) throw new Error('Preview OAuth production selector was not found; refusing to publish a staging-auth build.');
+  console.log(`Patched ${patched} OAuth production selector(s) for ${previewHost}`);
+}
+
+patchPreviewOAuth(path.join(work, 'dist'));
+
 const built = path.join(work, 'dist');
 if (!fs.existsSync(path.join(built, 'index.html'))) {
   throw new Error('The official Deriv template build did not produce dist/index.html');
