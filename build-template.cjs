@@ -66,6 +66,52 @@ replaceExactly(
                         }`
 );
 
+// Arm the sold-subscription completion before requesting a sell, so a fast
+// subscription update cannot race ahead of the waiter. The active subscription
+// already supplies the final contract; remove the redundant follow-up request
+// that delayed the closed-state notification.
+// Preview deployments use unique Vercel hostnames. Treat this project's
+// own preview URLs as production so they connect to the production Deriv API
+// instead of the staging WebSocket endpoint (which leaves account startup loading).
+replaceExactly(
+  'src/components/shared/utils/config/config.ts',
+  `    const productionDomains = Object.values(PRODUCTION_DOMAINS) as string[];
+    return productionDomains.includes(hostname);`,
+  `    const productionDomains = Object.values(PRODUCTION_DOMAINS) as string[];
+    const isProjectPreview =
+        hostname.startsWith('deriv-xml-runner-') && hostname.endsWith('.vercel.app');
+    return productionDomains.includes(hostname) || isProjectPreview;`
+);
+
+replaceExactly(
+  'src/external/bot-skeleton/services/tradeEngine/trade/Sell.js',
+  `                    contractStatus('purchase.sold');
+                    this.waitForAfter();
+                    resolve();`,
+  `                    contractStatus('purchase.sold');
+                    resolve();`
+);
+
+replaceExactly(
+  'src/external/bot-skeleton/services/tradeEngine/trade/Sell.js',
+  `                const contract_id = this.contractId;
+
+                const sellContractAndGetContractInfo = () => {
+                    return doUntilDone(() => api_base.api.send({ sell: contract_id, price: 0 }))
+                        .then(sell_response => {
+                            doUntilDone(() => api_base.api.send({ proposal_open_contract: 1, contract_id })).then(
+                                () => sell_response
+                            );
+                        })
+                        .catch(e => {`,
+  `                const contract_id = this.contractId;
+                this.waitForAfter();
+
+                const sellContractAndGetContractInfo = () => {
+                    return doUntilDone(() => api_base.api.send({ sell: contract_id, price: 0 }))
+                        .catch(e => {`
+);
+
 replaceExactly(
   'src/stores/run-panel-store.ts',
   "        const disposeStopBotListener = reaction(\n            () => !this.is_running,\n            () => {\n                if (!this.is_running) this.setContractStage(contract_stages.NOT_RUNNING);\n            }\n        );",
