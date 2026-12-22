@@ -129,8 +129,6 @@ function patchPreviewEnvironment(directory) {
 }
 const built = path.join(work, 'dist');
 patchPreviewEnvironment(built);
-
-const built = path.join(work, 'dist');
 if (!fs.existsSync(path.join(built, 'index.html'))) {
   throw new Error('The official Deriv template build did not produce dist/index.html');
 }
