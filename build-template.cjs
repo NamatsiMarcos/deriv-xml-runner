@@ -131,7 +131,7 @@ function patchPreviewEnvironment(directory) {
       // OAuth and account services may import KVY under different minified aliases
       // (for example r.KVY rather than s.KVY). Patch every production/staging
       // selector that uses this shared hostname detector.
-      const oauthTarget = /let e=\\(0,([a-zA-Z_$][\\w$]*)\\.KVY\\(\\)\\)\\?"production":"staging"/g;
+      const oauthTarget = /let e=\(0,([a-zA-Z_$][\w$]*)\.KVY\(\)\)\?"production":"staging"/g;
       const oauthMatches = [...source.matchAll(oauthTarget)];
       if (oauthMatches.length > 0) {
         source = source.replace(
