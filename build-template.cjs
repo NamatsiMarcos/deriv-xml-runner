@@ -112,35 +112,40 @@ const env = { ...process.env, CLIENT_ID: clientId, APP_ID: appId, APP_ENV: 'prod
 run('npm', ['install', '--no-audit', '--no-fund'], { cwd: work, env });
 run('npm', ['run', 'build'], { cwd: work, env });
 
-// Preview OAuth must use Deriv production auth for this exact Vercel preview host.
-// The template has a separate OAuth hostname selector from the main API selector.
-function patchPreviewOAuth(directory) {
-  const previewHost = 'deriv-xml-runner-lvqbpltlw-marcos-5510.vercel.app';
-  let patched = 0;
+// Vercel assigns the exact deployment hostname before the build runs.
+// The Deriv template has separate production/staging detectors for API and OAuth.
+function patchPreviewEnvironment(directory) {
+  const previewHost = process.env.VERCEL_URL;
+  if (!previewHost) throw new Error('VERCEL_URL is missing; refusing to publish a preview with staging authentication.');
+  const hosts = JSON.stringify([previewHost]);
+  let apiPatched = 0;
+  let oauthPatched = 0;
   const walk = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const filePath = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(filePath);
       else if (entry.isFile() && entry.name.endsWith('.js')) {
         let source = fs.readFileSync(filePath, 'utf8');
-        const selector = /static getOAuth2BaseURL\\(\\)\\{let ([a-zA-Z_$][\\w$]*)=\\(0,([a-zA-Z_$][\\w$]*)\\.KVY\\(\\)\\)\\?"production":"staging";/g;
-        const matches = [...source.matchAll(selector)];
-        if (matches.length) {
-          source = source.replace(selector, (match, envVar, alias) =>
-            `static getOAuth2BaseURL(){let ${envVar}=(0,${alias}.KVY())||window.location.hostname==="${previewHost}"?"production":"staging";`
-          );
-          fs.writeFileSync(filePath, source);
-          patched += matches.length;
+        const apiTarget = 'return Object.values(a).includes(e)';
+        if (source.includes(apiTarget)) {
+          source = source.replace(apiTarget, `return Object.values(a).includes(e) || ${hosts}.includes(window.location.hostname)`);
+          apiPatched++;
         }
+        const oauthTarget = 'let e=(0,s.KVY())?"production":"staging"';
+        if (source.includes(oauthTarget)) {
+          source = source.replace(oauthTarget, `let e=(0,s.KVY())||${hosts}.includes(window.location.hostname)?"production":"staging"`);
+          oauthPatched++;
+        }
+        fs.writeFileSync(filePath, source);
       }
     }
   };
   walk(directory);
-  if (patched === 0) throw new Error('Preview OAuth production selector was not found; refusing to publish a staging-auth build.');
-  console.log(`Patched ${patched} OAuth production selector(s) for ${previewHost}`);
+  if (oauthPatched === 0) throw new Error('Deriv OAuth hostname detector was not found in the built assets; refusing to publish a staging-auth preview.');
+  console.log(`Patched Deriv preview environment for ${previewHost}: API=${apiPatched}, OAuth=${oauthPatched}`);
 }
 
-patchPreviewOAuth(path.join(work, 'dist'));
+patchPreviewEnvironment(path.join(work, 'dist'));
 
 const built = path.join(work, 'dist');
 if (!fs.existsSync(path.join(built, 'index.html'))) {
