@@ -108,6 +108,7 @@ const previewHosts = new Set([
   'deriv-xml-runner-5jlqvdsl1-marcos-5510.vercel.app',
   'deriv-xml-runner-git-lightweight-sequential-runner-marcos-5510.vercel.app'
 ]);
+let oauthPatchCount = 0;
 function patchPreviewEnvironment(directory) {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
     const filePath = path.join(directory, entry.name);
@@ -129,21 +130,27 @@ function patchPreviewEnvironment(directory) {
       // The selector is minified and can vary between template builds, so patch
       // the OAuth service method directly and fail the build if it is not found.
       const previewCondition = '["deriv-xml-runner-5jlqvdsl1-marcos-5510.vercel.app","deriv-xml-runner-git-lightweight-sequential-runner-marcos-5510.vercel.app"].includes(window.location.hostname)';
-      const oauthMethod = /static getOAuth2BaseURL\(\)\{let e=\(0,([a-zA-Z_$][\w$]*)\.KVY\(\)\)\?"production":"staging";/g;
-      const oauthMatches = [...source.matchAll(oauthMethod)];
-      if (oauthMatches.length > 0) console.log(`Patched ${oauthMatches.length} OAuth selector(s) in ${filePath}`);
-      if (oauthMatches.length > 0) {
-        source = source.replace(
-          oauthMethod,
-          (match, alias) => `static getOAuth2BaseURL(){let e=(0,${alias}.KVY())||${previewCondition}?"production":"staging";`
-        );
-        fs.writeFileSync(filePath, source);
+      // Match the minified OAuth selector by its stable method and expression boundaries.
+      const methodStart = source.indexOf('static getOAuth2BaseURL(){let e=(0,');
+      const expressionEnd = methodStart >= 0 ? source.indexOf('?"production":"staging";', methodStart) : -1;
+      if (methodStart >= 0 && expressionEnd >= 0) {
+        const aliasStart = methodStart + 'static getOAuth2BaseURL(){let e=(0,'.length;
+        const alias = source.slice(aliasStart, expressionEnd).replace(/\\.KVY\\(\\)\\)$/, '');
+        if (/^[a-zA-Z_$][\\w$]*$/.test(alias)) {
+          const oldExpression = source.slice(methodStart, expressionEnd + '?"production":"staging";'.length);
+          const newExpression = `static getOAuth2BaseURL(){let e=(0,${alias}.KVY())||${previewCondition}?"production":"staging";`;
+          source = source.replace(oldExpression, newExpression);
+          fs.writeFileSync(filePath, source);
+          console.log(`Patched OAuth selector in ${filePath}`);
+          oauthPatchCount += 1;
+        }
       }
     }
   }
 }
 const built = path.join(work, 'dist');
 patchPreviewEnvironment(built);
+if (oauthPatchCount === 0) throw new Error('OAuth selector patch did not match the built bundle');
 if (!fs.existsSync(path.join(built, 'index.html'))) {
   throw new Error('The official Deriv template build did not produce dist/index.html');
 }
