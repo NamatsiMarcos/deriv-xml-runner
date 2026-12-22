@@ -122,7 +122,7 @@ function patchPreviewEnvironment(directory) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const filePath = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(filePath);
-      else if (entry.isFile() && /\\.(js|mjs)$/.test(entry.name)) {
+      else if (entry.isFile() && (entry.name.endsWith('.js') || entry.name.endsWith('.mjs'))) {
         let source = fs.readFileSync(filePath, 'utf8');
         const apiTarget = 'return Object.values(a).includes(e)';
         if (source.includes(apiTarget)) {
