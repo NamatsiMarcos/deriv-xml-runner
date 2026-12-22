@@ -2,7 +2,7 @@ name: Build Deriv XML Runner
 
 on:
   push:
-    branches: [main]
+    branches: [main, lightweight-sequential-runner]
   workflow_dispatch:
 
 jobs:
@@ -14,6 +14,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Test sequential runner
+        run: npm test
       - name: Build official Deriv bot application
         run: npm run build
         env:
