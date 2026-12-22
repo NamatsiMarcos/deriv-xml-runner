@@ -135,7 +135,7 @@ function patchPreviewEnvironment(directory) {
       const expressionEnd = methodStart >= 0 ? source.indexOf('?"production":"staging";', methodStart) : -1;
       if (methodStart >= 0 && expressionEnd >= 0) {
         const aliasStart = methodStart + 'static getOAuth2BaseURL(){let e=(0,'.length;
-        const alias = source.slice(aliasStart, expressionEnd).replace(/\\.KVY\\(\\)\\)$/, '');
+        const alias = source.slice(aliasStart, expressionEnd).replace('.KVY())', '');
         if (/^[a-zA-Z_$][\\w$]*$/.test(alias)) {
           const oldExpression = source.slice(methodStart, expressionEnd + '?"production":"staging";'.length);
           const newExpression = `static getOAuth2BaseURL(){let e=(0,${alias}.KVY())||${previewCondition}?"production":"staging";`;
