@@ -101,6 +101,35 @@ const env = { ...process.env, CLIENT_ID: clientId, APP_ID: appId, APP_ENV: 'prod
 run('npm', ['install', '--no-audit', '--no-fund'], { cwd: work, env });
 run('npm', ['run', 'build'], { cwd: work, env });
 
+// Vercel preview hostnames are not in the template's production hostname list.
+// Treat this exact preview deployment as production so OAuth uses auth.deriv.com
+// and the production trading API instead of the staging services.
+const previewHosts = new Set([
+  'deriv-xml-runner-5jlqvdsl1-marcos-5510.vercel.app',
+  'deriv-xml-runner-git-lightweight-sequential-runner-marcos-5510.vercel.app'
+]);
+function patchPreviewEnvironment(directory) {
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const filePath = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      patchPreviewEnvironment(filePath);
+    } else if (entry.isFile() && entry.name.endsWith('.js')) {
+      let source = fs.readFileSync(filePath, 'utf8');
+      const target = 'return Object.values(a).includes(e)';
+      if (source.includes(target)) {
+        source = source.replace(
+          target,
+          "return Object.values(a).includes(e) || " +
+            "[...previewHosts].includes(e)"
+        );
+        fs.writeFileSync(filePath, source);
+      }
+    }
+  }
+}
+const built = path.join(work, 'dist');
+patchPreviewEnvironment(built);
+
 const built = path.join(work, 'dist');
 if (!fs.existsSync(path.join(built, 'index.html'))) {
   throw new Error('The official Deriv template build did not produce dist/index.html');
