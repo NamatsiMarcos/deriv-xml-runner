@@ -30,7 +30,7 @@ test('settlement commits result before another signal can be requested', async (
   runner.running = true;
   runner.busy = true;
   runner.activeContract = { contractId: 8, signal: {}, buy: {} };
-  runner.handleContract({ contract_id: 8, is_sold: 1, profit: -1 });
+  await runner.handleContract({ contract_id: 8, is_sold: 1, profit: -1 });
   assert.deepEqual(order, ['result-committed']);
   assert.equal(runner.activeContract, null);
   assert.equal(runner.busy, false);
