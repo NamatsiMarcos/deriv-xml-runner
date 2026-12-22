@@ -72,6 +72,42 @@ replaceExactly(
   "        const disposeStopBotListener = reaction(\n            () => !this.is_running,\n            () => {\n                if (\n                    !this.is_running &&\n                    this.contract_stage !== contract_stages.CONTRACT_CLOSED\n                ) {\n                    this.setContractStage(contract_stages.NOT_RUNNING);\n                }\n            }\n        );"
 );
 
+replaceExactly(
+  'src/components/trade-animation/trade-animation.tsx',
+  `import ContractResultOverlay from '@/components/contract-result-overlay';
+`,
+  ''
+);
+
+replaceExactly(
+  'src/components/trade-animation/trade-animation.tsx',
+  `    const { is_contract_completed, profit } = summary_card;
+`,
+  ''
+);
+
+replaceExactly(
+  'src/components/trade-animation/trade-animation.tsx',
+  `const TradeAnimation = observer(({ className, should_show_overlay }: TTradeAnimation) => {`,
+  `const TradeAnimation = observer(({ className }: TTradeAnimation) => {`
+);
+
+replaceExactly(
+  'src/components/trade-animation/trade-animation.tsx',
+  `    const show_overlay = should_show_overlay && is_contract_completed;
+`,
+  `    // Keep the bottom status bar focused on contract lifecycle, not the Won/Lost overlay.
+    const show_overlay = false;
+`
+);
+
+replaceExactly(
+  'src/components/trade-animation/trade-animation.tsx',
+  `                {show_overlay && <ContractResultOverlay profit={profit} />}
+`,
+  ''
+);
+
 const env = { ...process.env, CLIENT_ID: clientId, APP_ID: appId, APP_ENV: 'production' };
 run('npm', ['install', '--no-audit', '--no-fund'], { cwd: work, env });
 run('npm', ['run', 'build'], { cwd: work, env });
