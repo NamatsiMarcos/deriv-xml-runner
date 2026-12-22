@@ -112,39 +112,36 @@ const env = { ...process.env, CLIENT_ID: clientId, APP_ID: appId, APP_ENV: 'prod
 run('npm', ['install', '--no-audit', '--no-fund'], { cwd: work, env });
 run('npm', ['run', 'build'], { cwd: work, env });
 
-// Vercel assigns the exact deployment hostname before the build runs.
-// The Deriv template has separate production/staging detectors for API and OAuth.
+// Preview deployments must use Deriv production OAuth, as in the previously working fix.
 function patchPreviewEnvironment(directory) {
   const previewHost = process.env.VERCEL_URL;
-  if (!previewHost) throw new Error('VERCEL_URL is missing; refusing to publish a preview with staging authentication.');
-  const hosts = JSON.stringify([previewHost]);
+  if (!previewHost) throw new Error('VERCEL_URL is missing; cannot safely configure preview OAuth.');
   let apiPatched = 0;
   let oauthPatched = 0;
   const walk = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const filePath = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(filePath);
-      else if (entry.isFile() && entry.name.endsWith('.js')) {
+      else if (entry.isFile() && /\\.(js|mjs)$/.test(entry.name)) {
         let source = fs.readFileSync(filePath, 'utf8');
         const apiTarget = 'return Object.values(a).includes(e)';
         if (source.includes(apiTarget)) {
-          source = source.replace(apiTarget, `return Object.values(a).includes(e) || ${hosts}.includes(window.location.hostname)`);
+          source = source.replace(apiTarget, apiTarget + ' || window.location.hostname === ' + JSON.stringify(previewHost));
           apiPatched++;
         }
-        const oauthTarget = 'let e=(0,s.KVY())?"production":"staging"';
-        if (source.includes(oauthTarget)) {
-          source = source.replace(oauthTarget, `let e=(0,s.KVY())||${hosts}.includes(window.location.hostname)?"production":"staging"`);
+        const oauthPattern = /let\\s+(\\w+)=(\\(0,[\\w$]+\\.KVY\\(\\)\\))\\?"production":"staging"/g;
+        source = source.replace(oauthPattern, (whole, variable, expression) => {
           oauthPatched++;
-        }
+          return 'let ' + variable + '=' + expression + '||window.location.hostname===' + JSON.stringify(previewHost) + '?"production":"staging"';
+        });
         fs.writeFileSync(filePath, source);
       }
     }
   };
   walk(directory);
-  if (oauthPatched === 0) throw new Error('Deriv OAuth hostname detector was not found in the built assets; refusing to publish a staging-auth preview.');
-  console.log(`Patched Deriv preview environment for ${previewHost}: API=${apiPatched}, OAuth=${oauthPatched}`);
+  if (oauthPatched === 0) throw new Error('OAuth production/staging selector not found in compiled assets.');
+  console.log('Patched preview OAuth for ' + previewHost + '; OAuth selectors: ' + oauthPatched + '; API selectors: ' + apiPatched);
 }
-
 patchPreviewEnvironment(path.join(work, 'dist'));
 
 const built = path.join(work, 'dist');
