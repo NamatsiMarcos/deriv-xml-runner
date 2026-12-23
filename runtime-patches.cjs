@@ -84,6 +84,32 @@ function applyRuntimePatches(work) {
     }
     fs.writeFileSync(configPath, configSource.replace(originalProductionCheck, previewProductionCheck));
 
+    // Always release the Blockly loading state if initialization fails.
+    // A rejected workspace restore must not leave the UI permanently marked as loading.
+    const appStoreRelativePath = 'src/stores/app-store.ts';
+    const appStorePath = path.join(work, appStoreRelativePath);
+    const appStoreSource = fs.readFileSync(appStorePath, 'utf8');
+    const originalWorkspaceInit = `        blockly_store.setLoading(true);
+        await DBot.initWorkspace('/', this.dbot_store, this.api_helpers_store, ui.is_mobile, false);
+
+        blockly_store.setContainerSize();
+        blockly_store.setLoading(false);`;
+    const guardedWorkspaceInit = `        blockly_store.setLoading(true);
+        try {
+            await DBot.initWorkspace('/', this.dbot_store, this.api_helpers_store, ui.is_mobile, false);
+            blockly_store.setContainerSize();
+        } catch (error) {
+            console.error('Blockly workspace initialization failed:', error);
+            throw error;
+        } finally {
+            blockly_store.setLoading(false);
+        }`;
+    const appStoreOccurrences = appStoreSource.split(originalWorkspaceInit).length - 1;
+    if (appStoreOccurrences !== 1) {
+        throw new Error(`Expected exactly one workspace initialization target in ${appStoreRelativePath}; found ${appStoreOccurrences}`);
+    }
+    fs.writeFileSync(appStorePath, appStoreSource.replace(originalWorkspaceInit, guardedWorkspaceInit));
+
 }
 
 module.exports = { applyRuntimePatches };
