@@ -45,10 +45,60 @@ function applyEarlySettlement(work) {
             const { contract_id: id, amount, transaction_id } = transaction;
             const payout = Number(amount);
             const hasAmount = amount !== undefined && amount !== null && amount !== '' && Number.isFinite(payout);
+            const calledAtMs = Date.now();
+            const expectedContractId = this.contractId;
+            const dataContractId = open?.contract_id;
 
-            // Anything incomplete falls back to the normal proposal_open_contract path.
-            if (!this.expectedContractId(id) || open?.contract_id !== id || !hasAmount) return;
-            if (!open.transaction_ids?.buy || needsFullContractDetails()) return;
+            console.info('[DERIV_EARLY_SETTLEMENT] settleFromTransaction_call', {
+                time: new Date(calledAtMs).toISOString(),
+                time_ms: calledAtMs,
+                contract_id: id ?? null,
+                expected_contractId: expectedContractId ?? null,
+                data_contract_contract_id: dataContractId ?? null,
+                amount: amount ?? null,
+            });
+
+            // Keep the original guard order and behaviour; log the exact guard that falls through.
+            if (!this.expectedContractId(id)) {
+                console.info('[DERIV_EARLY_SETTLEMENT] settleFromTransaction_return', {
+                    time: new Date().toISOString(),
+                    contract_id: id ?? null,
+                    reason: 'expectedContractId_check_failed',
+                });
+                return;
+            }
+            if (open?.contract_id !== id) {
+                console.info('[DERIV_EARLY_SETTLEMENT] settleFromTransaction_return', {
+                    time: new Date().toISOString(),
+                    contract_id: id ?? null,
+                    reason: 'data_contract_contract_id_mismatch',
+                });
+                return;
+            }
+            if (!hasAmount) {
+                console.info('[DERIV_EARLY_SETTLEMENT] settleFromTransaction_return', {
+                    time: new Date().toISOString(),
+                    contract_id: id ?? null,
+                    reason: 'amount_missing_or_not_finite',
+                });
+                return;
+            }
+            if (!open.transaction_ids?.buy) {
+                console.info('[DERIV_EARLY_SETTLEMENT] settleFromTransaction_return', {
+                    time: new Date().toISOString(),
+                    contract_id: id ?? null,
+                    reason: 'buy_transaction_id_missing',
+                });
+                return;
+            }
+            if (needsFullContractDetails()) {
+                console.info('[DERIV_EARLY_SETTLEMENT] settleFromTransaction_return', {
+                    time: new Date().toISOString(),
+                    contract_id: id ?? null,
+                    reason: 'xml_requires_full_contract_details',
+                });
+                return;
+            }
 
             const profit = getRoundedNumber(payout - Number(open.buy_price), open.currency);
             const contract = {
