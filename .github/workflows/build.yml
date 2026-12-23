@@ -2,7 +2,7 @@ name: Build Deriv XML Runner
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/immediate-next-buy-after-sold]
   pull_request:
   workflow_dispatch:
 
