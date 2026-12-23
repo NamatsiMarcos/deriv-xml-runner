@@ -79,12 +79,12 @@ function applyRuntimePatches(work) {
         throw new Error(`Expected exactly one watchScope patch target in ${relativePath}; found ${count}`);
     }
     const declaration = 'const watchScope =';
-    if (source.split(declaration).length !== 2 || !/import \\* as constants/.test(source)) {
+    if (source.split(declaration).length !== 2 || !/import \* as constants/.test(source)) {
         throw new Error(`Unexpected watchScope module layout in ${relativePath}; found an unexpected declaration layout`);
     }
     fs.writeFileSync(
         filePath,
-        source.replace(before, () => after).replace(declaration, () => `const soldStores = new WeakSet();\\n\\n${declaration}`)
+        source.replace(before, () => after).replace(declaration, () => `const soldStores = new WeakSet();\n\n${declaration}`)
     );
     // Deriv's pinned template treats only the canonical production hostname
     // as production. Vercel preview hosts otherwise select staging-auth.
