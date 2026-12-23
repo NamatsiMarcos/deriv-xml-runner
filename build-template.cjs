@@ -32,6 +32,8 @@ brand.platform.name = 'Deriv XML Runner';
 brand.platform.hostname.production.com = 'deriv-xml-runner.vercel.app';
 fs.writeFileSync(brandPath, JSON.stringify(brand, null, 2));
 
+applyRuntimePatches(work);
+
 // Preview deployments for this project must use the same production
 // Deriv OAuth and API environment as the working production domain.
 // Keep this limited to this project's Vercel preview hostnames.
@@ -48,8 +50,6 @@ if (!configSource.includes(productionCheck)) {
 }
 configSource = configSource.replace(productionCheck, previewAwareCheck);
 fs.writeFileSync(configPath, configSource);
-
-applyRuntimePatches(work);
 
 const env = { ...process.env, CLIENT_ID: clientId, APP_ID: appId, APP_ENV: 'production' };
 run('npm', ['install', '--no-audit', '--no-fund'], { cwd: work, env });
