@@ -32,6 +32,23 @@ brand.platform.name = 'Deriv XML Runner';
 brand.platform.hostname.production.com = 'deriv-xml-runner.vercel.app';
 fs.writeFileSync(brandPath, JSON.stringify(brand, null, 2));
 
+// Preview deployments for this project must use the same production
+// Deriv OAuth and API environment as the working production domain.
+// Keep this limited to this project's Vercel preview hostnames.
+const configPath = path.join(work, 'src/components/shared/utils/config/config.ts');
+let configSource = fs.readFileSync(configPath, 'utf8');
+const productionCheck = `    const productionDomains = Object.values(PRODUCTION_DOMAINS) as string[];
+    return productionDomains.includes(hostname);`;
+const previewAwareCheck = `    const productionDomains = Object.values(PRODUCTION_DOMAINS) as string[];
+    const isProjectPreview =
+        hostname.startsWith('deriv-xml-runner-') && hostname.endsWith('.vercel.app');
+    return productionDomains.includes(hostname) || isProjectPreview;`;
+if (!configSource.includes(productionCheck)) {
+  throw new Error('Could not find the expected Deriv environment detection code; refusing to apply the preview OAuth patch.');
+}
+configSource = configSource.replace(productionCheck, previewAwareCheck);
+fs.writeFileSync(configPath, configSource);
+
 applyRuntimePatches(work);
 
 const env = { ...process.env, CLIENT_ID: clientId, APP_ID: appId, APP_ENV: 'production' };
