@@ -1,4 +1,5 @@
 const { execFileSync } = require('node:child_process');
+const { applyRuntimePatches } = require('./runtime-patches.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -30,6 +31,8 @@ brand.brand_hostname = {
 brand.platform.name = 'Deriv XML Runner';
 brand.platform.hostname.production.com = 'deriv-xml-runner.vercel.app';
 fs.writeFileSync(brandPath, JSON.stringify(brand, null, 2));
+
+applyRuntimePatches(work);
 
 // Reuse the existing contract subscription as the sold confirmation. This avoids
 // an extra proposal_open_contract request before the next ready proposal can be bought.
