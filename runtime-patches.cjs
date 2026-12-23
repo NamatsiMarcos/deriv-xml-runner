@@ -66,6 +66,24 @@ function applyRuntimePatches(work) {
         throw new Error(`Expected exactly one watchScope patch target in ${relativePath}; found ${count}`);
     }
     fs.writeFileSync(filePath, source.replace(before, after));
+    // Deriv's pinned template treats only the canonical production hostname
+    // as production. Vercel preview hosts otherwise select staging-auth.
+    // Restrict the exception to this project's own Vercel preview hostnames.
+    const configRelativePath = 'src/components/shared/utils/config/config.ts';
+    const configPath = path.join(work, configRelativePath);
+    const configSource = fs.readFileSync(configPath, 'utf8');
+    const originalProductionCheck = `    const productionDomains = Object.values(PRODUCTION_DOMAINS) as string[];
+    return productionDomains.includes(hostname);`;
+    const previewProductionCheck = `    const productionDomains = Object.values(PRODUCTION_DOMAINS) as string[];
+    const isProjectPreview =
+        hostname.startsWith('deriv-xml-runner-') && hostname.endsWith('.vercel.app');
+    return productionDomains.includes(hostname) || isProjectPreview;`;
+    const configOccurrences = configSource.split(originalProductionCheck).length - 1;
+    if (configOccurrences !== 1) {
+        throw new Error(`Expected exactly one production-domain check in ${configRelativePath}; found ${configOccurrences}`);
+    }
+    fs.writeFileSync(configPath, configSource.replace(originalProductionCheck, previewProductionCheck));
+
 }
 
 module.exports = { applyRuntimePatches };
