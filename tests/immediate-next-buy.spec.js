@@ -60,7 +60,9 @@ test('next buy request follows sold immediately without waiting for another tick
     const { engine, buyTimes, sendSold } = setup();
 
     engine.start({ amount: 1, currency: 'USD', basis: 'stake', duration: 1, duration_unit: 't' });
-    await expect(engine.watch('before')).resolves.toBe(true);
+    const first = engine.watch('before'); // the first trade waits for a tick, as stock does
+    engine.store.dispatch({ type: 'NEW_TICK', payload: 1 });
+    await expect(first).resolves.toBe(true);
     await engine.purchase('DIGITOVER');
     expect(buyTimes).toHaveLength(1);
 

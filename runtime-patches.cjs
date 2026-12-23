@@ -30,13 +30,21 @@ function applyRuntimePatches(work) {
         });
     });`;
 
-    const after = `    // Resolve lifecycle transitions from the current state immediately.
-    // Neither a sold contract nor a ready proposal should wait for another tick.
-    const initialState = store.getState();
-    if (initialState.scope === stopScope) {
-        return Promise.resolve(false);
+    const after = `    // Every "true" must be followed by a new event before the next one, otherwise
+    // the bot loop spins in microtasks and the page freezes. The one exception is
+    // the first entry check after a sale, which runs without waiting for a tick.
+    const isStopped = state => state.scope === stopScope;
+    const isReady = state => state.scope === passScope && state[passFlag];
+    const takeSold = () => passFlag === 'proposalsReady' && soldStores.delete(store);
+    const stopped = () => {
+        if (stopScope === constants.STOP) soldStores.add(store);
+        return false;
+    };
+
+    if (isStopped(store.getState())) {
+        return Promise.resolve(stopped());
     }
-    if (initialState.scope === passScope && initialState[passFlag]) {
+    if (isReady(store.getState()) && takeSold()) {
         return Promise.resolve(true);
     }
 
@@ -44,13 +52,13 @@ function applyRuntimePatches(work) {
         const unsubscribe = store.subscribe(() => {
             const newState = store.getState();
 
-            if (newState.scope === stopScope) {
+            if (isStopped(newState)) {
                 unsubscribe();
-                resolve(false);
+                resolve(stopped());
                 return;
             }
 
-            if (newState.scope === passScope && newState[passFlag]) {
+            if (isReady(newState) && takeSold()) {
                 unsubscribe();
                 resolve(true);
                 return;
@@ -58,6 +66,11 @@ function applyRuntimePatches(work) {
 
             if (newState.newTick === prevTick) return;
             prevTick = newState.newTick;
+
+            if (isReady(newState)) {
+                unsubscribe();
+                resolve(true);
+            }
         });
     });`;
 
@@ -65,7 +78,14 @@ function applyRuntimePatches(work) {
     if (count !== 1) {
         throw new Error(`Expected exactly one watchScope patch target in ${relativePath}; found ${count}`);
     }
-    fs.writeFileSync(filePath, source.replace(before, after));
+    const declaration = 'const watchScope =';
+    if (source.split(declaration).length !== 2 || !/import \\* as constants/.test(source)) {
+        throw new Error(`Unexpected watchScope module layout in ${relativePath}; found an unexpected declaration layout`);
+    }
+    fs.writeFileSync(
+        filePath,
+        source.replace(before, () => after).replace(declaration, () => `const soldStores = new WeakSet();\\n\\n${declaration}`)
+    );
     // Deriv's pinned template treats only the canonical production hostname
     // as production. Vercel preview hosts otherwise select staging-auth.
     // Restrict the exception to this project's own Vercel preview hostnames.
