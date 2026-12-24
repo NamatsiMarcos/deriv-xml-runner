@@ -37,4 +37,87 @@
     };
     document.addEventListener('keydown', event => event.key === 'Escape' && close());
     document.body.appendChild(button);
+
+    // Small "digits" circle: live digits of the market loaded in the bot. Connects only while open.
+    style.textContent += `
+.dg-fab{position:fixed;right:23px;bottom:calc(218px + env(safe-area-inset-bottom,0px));width:44px;height:44px;border:0;border-radius:50%;
+ background:linear-gradient(135deg,#4f46e5,#06b6d4);color:#fff;font:700 15px sans-serif;z-index:10000;cursor:pointer}
+.dg-box{position:fixed;right:76px;bottom:calc(150px + env(safe-area-inset-bottom,0px));width:236px;padding:10px;border-radius:14px;
+ background:#fff;color:#14171c;box-shadow:0 6px 24px rgba(0,0,0,.3);z-index:10000;font:12px sans-serif}
+.dg-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.dg-grid div{aspect-ratio:1;border-radius:50%;background:#eef0f3;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px}
+.dg-grid b{font-size:15px}.dg-grid .now{background:#4f46e5;color:#fff}`;
+
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'dg-fab';
+    toggle.textContent = '0-9';
+    toggle.setAttribute('aria-label', 'Show market digits');
+    let box = null, socket = null, timer = null, symbol = '', digits = [];
+
+    const botSymbol = () =>
+        window.Blockly?.derivWorkspace
+            ?.getAllBlocks()
+            .find(block => block.type === 'trade_definition_market')
+            ?.getFieldValue('SYMBOL_LIST') || '';
+
+    const render = note => {
+        if (!box) return;
+        const last = digits[digits.length - 1];
+        const cells = Array.from({ length: 10 }, (_, d) => {
+            const share = digits.length ? (digits.filter(x => x === d).length * 100) / digits.length : 0;
+            return `<div class="${d === last ? 'now' : ''}"><b>${d}</b>${share.toFixed(1)}%</div>`;
+        }).join('');
+        box.querySelector('.dg-title').textContent = note || `${symbol}: last ${digits.length} ticks`;
+        box.querySelector('.dg-grid').innerHTML = cells;
+    };
+
+    const disconnect = () => {
+        if (socket) socket.onmessage = socket.onerror = socket.onclose = null;
+        socket?.close();
+        socket = null;
+    };
+
+    const connect = () => {
+        const next = botSymbol();
+        if (next === symbol && socket) return;
+        disconnect();
+        symbol = next;
+        digits = [];
+        if (!symbol) return render('Load a bot in Bot Builder first');
+        render(`${symbol}: connecting…`);
+        socket = new WebSocket('wss://api.derivws.com/trading/v1/options/ws/public');
+        socket.onopen = () =>
+            socket.send(JSON.stringify({ ticks_history: symbol, end: 'latest', count: 1000, style: 'ticks', subscribe: 1 }));
+        socket.onmessage = event => {
+            const message = JSON.parse(event.data);
+            const pip = message.pip_size ?? message.tick?.pip_size ?? 2;
+            const digit = price => Number(Number(price).toFixed(pip).slice(-1));
+            if (message.error) return render(message.error.message);
+            if (message.history) digits = message.history.prices.map(digit);
+            else if (message.tick) digits = [...digits, digit(message.tick.quote)].slice(-1000);
+            render();
+        };
+        socket.onclose = () => {
+            socket = null; // the timer reconnects
+            render(`${symbol}: connection lost, retrying…`);
+        };
+    };
+
+    toggle.onclick = () => {
+        if (box) {
+            clearInterval(timer);
+            disconnect();
+            box.remove();
+            box = null;
+            return;
+        }
+        box = document.createElement('div');
+        box.className = 'dg-box';
+        box.innerHTML = '<div class="dg-title"></div><div class="dg-grid"></div>';
+        document.body.appendChild(box);
+        connect();
+        timer = setInterval(connect, 2000); // follows a market change in the bot
+    };
+    document.body.appendChild(toggle);
 })();
