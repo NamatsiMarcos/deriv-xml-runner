@@ -172,6 +172,8 @@ function pick(){
   const all=SYMS.map(([s,label])=>({s,label,st:stats(s)})).filter(x=>x.st&&x.st.enough);
   const score=x=>Math.max(...x.st.pct.slice(0,3));
   all.sort((a,b)=>(b.st.ready-a.st.ready)||(b.st.ok-a.st.ok)||(score(a)-score(b)));
+  // Ready markets move to the top; cards are moved only when the order changes.
+  all.forEach((x,i)=>{const list=$('list'),c=$('c_'+x.s);if(c&&list.children[i]!==c)list.insertBefore(c,list.children[i]||null);});
   const best=all[0],el=$('best');
   if(!best){el.hidden=true;return;}
   const sel=SYMS.find(x=>x[0]===chosen);
