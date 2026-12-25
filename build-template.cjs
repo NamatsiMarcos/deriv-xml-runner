@@ -181,3 +181,12 @@ if (!fs.existsSync(path.join(built, 'index.html'))) {
 fs.rmSync(path.join(root, 'dist'), { recursive: true, force: true });
 fs.cpSync(built, path.join(root, 'dist'), { recursive: true });
 console.log('Official Deriv Blockly bot builder built successfully.');
+
+// Floating Digit Scanner: static files plus one script tag; no trading code is changed.
+for (const file of ['digit_scanner_circles.html', 'scanner-widget.js']) {
+  fs.copyFileSync(path.join(root, file), path.join(root, 'dist', file));
+}
+const indexPath = path.join(root, 'dist', 'index.html');
+const indexHtml = fs.readFileSync(indexPath, 'utf8');
+if (!indexHtml.includes('</body>')) throw new Error('No </body> in dist/index.html for the scanner');
+fs.writeFileSync(indexPath, indexHtml.replace('</body>', () => '<script src="/scanner-widget.js" defer></script></body>'));
