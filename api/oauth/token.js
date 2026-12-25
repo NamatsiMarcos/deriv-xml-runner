@@ -3,7 +3,7 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   try {
     const { code, code_verifier, redirect_uri } = req.body || {};
-    if (!code || !code_verifier || redirect_uri !== 'https://deriv-xml-runner.vercel.app/') {
+    if (!code || !code_verifier || redirect_uri !== 'https://deriv-xml-runner-git-feature-digit-scanner-marcos-5510.vercel.app/') {
       return res.status(400).json({ error: 'Invalid OAuth callback data.' });
     }
     const body = new URLSearchParams({
