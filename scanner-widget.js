@@ -120,4 +120,54 @@
         timer = setInterval(connect, 2000); // follows a market change in the bot
     };
     document.body.appendChild(toggle);
+
+    // Both floating scanner circles can be moved by touch or mouse.
+    // Their positions persist on this device across page reloads.
+    function makeDraggable(el, key) {
+        const saved = localStorage.getItem(key);
+        if (saved) {
+            try {
+                const p = JSON.parse(saved);
+                if (Number.isFinite(p.x) && Number.isFinite(p.y)) {
+                    el.style.left = p.x + 'px';
+                    el.style.top = p.y + 'px';
+                    el.style.right = 'auto';
+                    el.style.bottom = 'auto';
+                }
+            } catch (_) {}
+        }
+        let startX=0,startY=0,origX=0,origY=0,moved=false,dragging=false;
+        el.style.touchAction='none';
+        el.addEventListener('pointerdown', e => {
+            if (e.button !== undefined && e.button !== 0) return;
+            const r=el.getBoundingClientRect();
+            startX=e.clientX; startY=e.clientY; origX=r.left; origY=r.top;
+            moved=false; dragging=true;
+            el.setPointerCapture(e.pointerId);
+        });
+        el.addEventListener('pointermove', e => {
+            if(!dragging)return;
+            const dx=e.clientX-startX,dy=e.clientY-startY;
+            if(Math.abs(dx)+Math.abs(dy)>5)moved=true;
+            if(!moved)return;
+            const x=Math.max(0,Math.min(window.innerWidth-el.offsetWidth,origX+dx));
+            const y=Math.max(0,Math.min(window.innerHeight-el.offsetHeight,origY+dy));
+            el.style.left=x+'px';el.style.top=y+'px';el.style.right='auto';el.style.bottom='auto';
+        });
+        const finish = () => {
+            if(!dragging)return;
+            dragging=false;
+            if(moved){
+                const r=el.getBoundingClientRect();
+                localStorage.setItem(key,JSON.stringify({x:r.left,y:r.top}));
+                el.dataset.dragged='1';
+                setTimeout(()=>delete el.dataset.dragged,250);
+            }
+        };
+        el.addEventListener('pointerup',finish);
+        el.addEventListener('pointercancel',finish);
+        el.addEventListener('click',e=>{if(el.dataset.dragged==='1'){e.preventDefault();e.stopImmediatePropagation();}},true);
+    }
+    makeDraggable(button,'digitScannerFabPosition');
+    makeDraggable(toggle,'marketDigitsFabPosition');
 })();
