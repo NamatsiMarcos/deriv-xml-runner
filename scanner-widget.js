@@ -170,4 +170,56 @@
     }
     makeDraggable(button,'digitScannerFabPosition');
     makeDraggable(toggle,'marketDigitsFabPosition');
+
+    // Drag either circle anywhere; a tap still opens it. The spot is remembered.
+    style.textContent += '.ds-fab,.dg-fab{padding:0;min-width:0;display:grid;place-items:center;touch-action:none;user-select:none}';
+    const movable = (element, key) => {
+        const clamp = (value, max) => Math.min(Math.max(0, value), Math.max(0, max));
+        const screen = () => window.visualViewport || { width: innerWidth, height: innerHeight };
+        const place = (x, y) => {
+            element.style.left = `${clamp(x, screen().width - element.offsetWidth)}px`;
+            element.style.top = `${clamp(y, screen().height - element.offsetHeight)}px`;
+            element.style.right = element.style.bottom = 'auto';
+        };
+        let start = null, moved = false;
+        element.addEventListener('pointerdown', event => {
+            const r = element.getBoundingClientRect();
+            start = { x: event.clientX, y: event.clientY, left: r.left, top: r.top };
+            moved = false;
+            element.setPointerCapture(event.pointerId);
+        });
+        element.addEventListener('pointermove', event => {
+            if (!start) return;
+            const dx = event.clientX - start.x, dy = event.clientY - start.y;
+            if (!moved && Math.hypot(dx, dy) < 8) return;
+            moved = true;
+            place(start.left + dx, start.top + dy);
+        });
+        const stop = () => {
+            if (start && moved) {
+                try { localStorage.setItem(key, JSON.stringify([element.offsetLeft, element.offsetTop])); } catch {}
+            }
+            start = null;
+        };
+        element.addEventListener('pointerup', stop);
+        element.addEventListener('pointercancel', stop);
+        // A drag must not count as a tap.
+        element.addEventListener('click', event => { if (moved) { event.stopImmediatePropagation(); moved = false; } }, true);
+        const open = element.onclick;
+        element.onclick = null;
+        element.addEventListener('click', open);
+        // Keep it on the visible screen, including phones with a wider page layout.
+        const restore = () => {
+            if (element.hidden) return;
+            let saved;
+            try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
+            const r = element.getBoundingClientRect();
+            place(...(saved || [r.left, r.top]));
+        };
+        window.addEventListener('resize', restore);
+        window.visualViewport?.addEventListener('resize', restore);
+        restore();
+    };
+    movable(button, 'ds_fab_position');
+    movable(toggle, 'dg_fab_position');
 })();
